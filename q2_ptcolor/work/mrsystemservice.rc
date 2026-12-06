@@ -1,0 +1,10 @@
+on post-fs-data
+    # Create directory for tracking service information
+    mkdir /data/misc/mrsystemservice 0775 system system
+
+service mrsystemservice /system_ext/bin/mrsystemservice
+    class late_start
+    user system
+    group system camera
+    capabilities SYS_NICE
+    task_profiles mrSystemPolicy
