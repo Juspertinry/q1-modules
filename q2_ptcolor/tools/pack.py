@@ -9,7 +9,7 @@ import zipfile
 root = pathlib.Path(__file__).resolve().parent.parent
 mod = root / "module"
 
-TEXT = ('.sh', '.prop', '.conf', 'update-binary', 'updater-script', 'ptcolor')
+TEXT = ('.sh', '.prop', '.conf', '.html', 'update-binary', 'updater-script', 'ptcolor')
 
 version = next(
     line.split("=", 1)[1].strip()

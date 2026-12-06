@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quest 2 Passthrough Colorizer</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111318; --card: #1b1f27; --text: #eef1f6; --muted: #9aa4b2; --accent: #ffd27d; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 18px; background: var(--bg); color: var(--text); max-width: 520px; margin-inline: auto; }
+    h1 { font-size: 1.25rem; margin: 0 0 4px; }
+    p.sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+    button { border: 0; border-radius: 10px; padding: 10px 12px; font-weight: 600; cursor: pointer; background: #282e3a; color: var(--text); }
+    button.primary { background: var(--accent); color: #1a150b; width: 100%; padding: 12px; font-size: 1rem; }
+    button:active { transform: scale(0.98); }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    label { display: flex; justify-content: space-between; font-size: 0.9rem; margin: 10px 0 4px; color: var(--muted); }
+    input[type="range"], input[type="color"] { width: 100%; }
+    input[type="color"] { height: 40px; border: 0; background: none; padding: 0; }
+    #status { font-family: monospace; font-size: 0.82rem; color: var(--muted); white-space: pre-wrap; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Quest 2 Passthrough Colorizer</h1>
+  <p class="sub">Changes restart <code>mrsystemservice</code> and apply live without rebooting.</p>
+
+  <div class="card">
+    <div class="presets">
+      <button onclick="applyPreset('default')"><span class="swatch" style="background:#d0d4dc"></span>Default</button>
+      <button onclick="applyPreset('cool')"><span class="swatch" style="background:#a8c8ff"></span>Cool</button>
+      <button onclick="applyPreset('cooler')"><span class="swatch" style="background:#66ccff"></span>Cooler</button>
+      <button onclick="applyPreset('warm')"><span class="swatch" style="background:#ffd27d"></span>Warm</button>
+      <button onclick="applyPreset('warmer')"><span class="swatch" style="background:#ffb347"></span>Warmer</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Colour <span id="colVal">#FFD27D</span></label>
+    <input type="color" id="col" value="#FFD27D" oninput="colVal.textContent=this.value.toUpperCase()">
+    <label>Strength <span id="strVal">0.55</span></label>
+    <input type="range" id="str" min="0" max="1" step="0.05" value="0.55" oninput="strVal.textContent=Number(this.value).toFixed(2)">
+    <label>Brightness <span id="briVal">1.10</span></label>
+    <input type="range" id="bri" min="0.5" max="2" step="0.05" value="1.10" oninput="briVal.textContent=Number(this.value).toFixed(2)">
+    <div style="margin-top:12px">
+      <button class="primary" onclick="applyCustom()">Apply Custom (Live)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="status">Loading status...</div>
+  </div>
+
+  <script>
+    let cbId = 0;
+    function exec(cmd) {
+      return new Promise((resolve) => {
+        if (typeof ksu === 'undefined' || !ksu.exec) {
+          resolve({ errno: 1, stdout: '', stderr: 'WebUI exec API not available (use ptcolor via ADB)' });
+          return;
+        }
+        const cb = 'cb_' + (++cbId);
+        window[cb] = (errno, stdout, stderr) => {
+          delete window[cb];
+          resolve({ errno, stdout, stderr });
+        };
+        ksu.exec(cmd, '{}', cb);
+      });
+    }
+    async function refresh() {
+      const r = await exec('ptcolor');
+      status.textContent = r.stdout || r.stderr;
+    }
+    async function applyPreset(name) {
+      status.textContent = 'Applying ' + name + '...';
+      const r = await exec('ptcolor preset ' + name);
+      status.textContent = (r.stdout + '\n' + r.stderr).trim();
+    }
+    async function applyCustom() {
+      const c = col.value.replace('#', '');
+      const s = Number(str.value).toFixed(2);
+      const b = Number(bri.value).toFixed(2);
+      status.textContent = 'Applying custom...';
+      const r = await exec(`ptcolor strength ${s} -n && ptcolor brightness ${b} -n && ptcolor set ${c}`);
+      status.textContent = (r.stdout + '\n' + r.stderr).trim();
+    }
+    refresh();
+  </script>
+</body>
+</html>
